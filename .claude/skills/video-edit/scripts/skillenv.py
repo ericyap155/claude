@@ -320,6 +320,11 @@ def hyperframes_env(node=None, ffmpeg=None, environ=None, pathsep=os.pathsep, di
             parts = [d] + [p for p in parts if p != d]
     env[key] = pathsep.join(parts)
     env.setdefault('HYPERFRAMES_NO_TELEMETRY', '1')
+    # onnxruntime-node's postinstall on Linux x64 downloads a CUDA build unless told not to; that download 404s on
+    # machines without CUDA, so the whole `npx hyperframes` install fails silently (exit 1, no message). The skill
+    # never uses the CUDA provider unless HYPERFRAMES_CUDA=1, so skip it by default.
+    if not env.get('HYPERFRAMES_CUDA'):
+        env.setdefault('npm_config_onnxruntime_node_install_cuda', 'skip')
     return env
 
 
