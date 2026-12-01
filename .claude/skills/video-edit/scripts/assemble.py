@@ -22,8 +22,17 @@ FF, FP = skillenv.tool('ffmpeg'), skillenv.tool('ffprobe')
 
 
 def size(f):
+    """displayed size: ffmpeg auto-rotates on decode, so a phone clip stored 3840x2160 with a 90 deg rotation flag
+    arrives at the crop filter as 2160x3840. Swap w/h for +-90 or crops land in the wrong place."""
     w, h = subprocess.run([FP, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', f],
                           **skillenv.TEXT).stdout.strip().split(',')[:2]
+    rot = subprocess.run([FP, '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream_side_data=rotation', '-of', 'csv=p=0', f],
+                         **skillenv.TEXT).stdout.strip().replace(',', '')
+    try:
+        if abs(round(float(rot))) % 180 == 90:
+            w, h = h, w
+    except ValueError:
+        pass
     return int(w), int(h)
 
 
